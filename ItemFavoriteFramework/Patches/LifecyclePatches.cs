@@ -1,10 +1,21 @@
 using HarmonyLib;
+using Jotunn.Managers;
 
 #pragma warning disable IDE0130
 namespace ItemFavoriteFramework {
 #pragma warning restore IDE0130
 
     internal static class LifecyclePatches {
+
+        // Game.Start runs inside the world's loading screen. The sprites outlive scene changes, so only the
+        // first world load of a session draws them.
+        [HarmonyPatch(typeof(Game), "Start")]
+        internal static class GameStart {
+            private static void Postfix() {
+                if (GUIManager.IsHeadless()) { return; }
+                SpriteFactory.Prewarm();
+            }
+        }
 
         // Any (re)load of the local character: the first load on spawn, and mods like ServerCharacters
         // that load the character again afterwards. The character-select preview loads a Player too, but

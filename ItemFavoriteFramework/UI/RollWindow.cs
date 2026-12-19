@@ -22,6 +22,7 @@ namespace ItemFavoriteFramework {
         private static GameObject panel;
         private static CanvasGroup group;
         private static int builtRevision = -1;
+        // In GUI units, like the sizes above, so the window keeps its place when the GUI scale changes.
         private static Vector2? position;
         private static readonly List<KeyValuePair<ClientRoll, RectTransform>> timers = new List<KeyValuePair<ClientRoll, RectTransform>>();
         private static readonly List<KeyValuePair<ClientRoll, Text>> clocks = new List<KeyValuePair<ClientRoll, Text>>();
@@ -42,6 +43,8 @@ namespace ItemFavoriteFramework {
             bool cursor = ZCursor.IsVisible;
             group.blocksRaycasts = cursor;
             group.interactable = cursor;
+            // Valheim parents an icon's tooltip to the canvas rather than to the window, so it misses the window's scale.
+            ConfigUI.ScaleWithGui(UITooltip.m_tooltip);
             foreach (KeyValuePair<ClientRoll, RectTransform> timer in timers) {
                 float total = Mathf.Max(1f, timer.Key.EndsAt - timer.Key.StartedAt);
                 timer.Value.sizeDelta = new Vector2(barWidth * Mathf.Clamp01(timer.Key.SecondsLeft / total), timer.Value.sizeDelta.y);
@@ -53,7 +56,7 @@ namespace ItemFavoriteFramework {
 
         private static void Destroy() {
             if (panel != null) {
-                position = ((RectTransform)panel.transform).anchoredPosition;
+                position = ((RectTransform)panel.transform).anchoredPosition / ConfigUI.GameGuiScale();
                 Object.Destroy(panel);
             }
             panel = null;
@@ -73,8 +76,12 @@ namespace ItemFavoriteFramework {
             panel = GUIManager.Instance.CreateWoodpanel(
                 parent: GUIManager.CustomGUIFront.transform,
                 anchorMin: new Vector2(1f, 0.5f), anchorMax: new Vector2(1f, 0.5f),
-                position: position ?? new Vector2(-Width / 2f - 24f, 60f),
+                position: (position ?? new Vector2(-Width / 2f - 24f, 60f)) * ConfigUI.GameGuiScale(),
                 width: Width, height: height, draggable: true);
+            ConfigUI.ScaleWithGui(panel);
+            // Jotunn puts Valheim's GuiPixelFix on this canvas. In a world the canvas is a root one, and the fix misplaces
+            // it for the rest of each LateUpdate, so UITooltip finds the pointer off the item and hides at once.
+            if (GUIManager.CustomGUIFront.TryGetComponent(out GuiPixelFix pixelFix)) { pixelFix.enabled = false; }
             panel.name = "IFF_RollWindow";
             group = panel.AddComponent<CanvasGroup>();
             builtRevision = RollClient.Revision;

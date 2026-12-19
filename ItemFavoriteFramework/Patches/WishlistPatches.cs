@@ -14,8 +14,6 @@ namespace ItemFavoriteFramework {
     // favorite border (SlotMarker), so the two never fight over one image.
     internal class WishMarker : MonoBehaviour {
         private Image heart;
-        private Color lastColor;
-        private bool shown;
 
         internal static WishMarker For(InventoryElement element) {
             WishMarker marker = element.GetComponent<WishMarker>();
@@ -27,45 +25,25 @@ namespace ItemFavoriteFramework {
         }
 
         private void Build(InventoryElement element) {
-            GameObject go = new GameObject("IFF_WishIcon", typeof(RectTransform), typeof(Image));
-            RectTransform rect = (RectTransform)go.transform;
-            rect.SetParent(element.transform, worldPositionStays: false);
+            heart = SlotMarker.NewImage("IFF_WishIcon", element.transform, SpriteFactory.Heart);
+            heart.preserveAspect = true;
+            RectTransform rect = heart.rectTransform;
             rect.anchorMin = new Vector2(1f, 1f);
             rect.anchorMax = new Vector2(1f, 1f);
             rect.pivot = new Vector2(1f, 1f);
             rect.anchoredPosition = new Vector2(-2f, -2f);
             rect.sizeDelta = new Vector2(16f, 16f);
-            go.transform.SetAsLastSibling();
-            heart = go.GetComponent<Image>();
-            heart.sprite = SpriteFactory.Heart;
-            heart.preserveAspect = true;
-            heart.raycastTarget = false;
-            heart.enabled = false;
         }
 
         // null: no heart.
         internal void Show(Color? color) {
             if (heart == null) { return; }
-            if (color.HasValue == false) {
-                if (shown) {
-                    heart.enabled = false;
-                    shown = false;
-                }
-                return;
-            }
-            if (shown == false) {
-                heart.enabled = true;
-                shown = true;
-            }
-            if (color.Value != lastColor) {
-                heart.color = color.Value;
-                lastColor = color.Value;
-            }
+            if (color.HasValue) { heart.color = color.Value; }
+            SlotMarker.Show(heart, color.HasValue);
         }
     }
 
     internal static class WishlistPatches {
-        private static readonly List<WishMarker> markers = new List<WishMarker>();
         private static readonly List<Color?> wanted = new List<Color?>();
         private static bool reportedFailure;
 

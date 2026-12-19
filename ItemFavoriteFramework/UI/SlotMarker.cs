@@ -8,18 +8,16 @@ namespace ItemFavoriteFramework {
     // The woven frame on one inventory cell, and the grey veil over a trash-flagged item's icon. Lives on
     // the cell's own GameObject, so it is created with the cell, dies with it when vanilla rebuilds the
     // grid, and moves with it when a mod such as EAQS relocates cells.
+    //
+    // A cell image that should not show has its GameObject inactive; Image.enabled is left to other mods.
+    // SeneaL UI switches off the images other mods put on a cell, and when it lets go of the cell switches
+    // all of them on, including those that were off before.
     internal class SlotMarker : MonoBehaviour {
         private Image outerCord;
         private Image innerCord;
         private Image icon;
         private Image veil;
         private Image markIcon;
-        private bool shown;
-        private bool veiled;
-        private Color lastOuter;
-        private Color lastInner;
-        private Color lastVeil;
-        private Sprite lastIcon;
 
         // Filled in by GridVisualsPatch each frame, then applied.
         internal bool SlotFavorited;
@@ -49,8 +47,6 @@ namespace ItemFavoriteFramework {
             }
             innerCord = NewImage("IFF_WeaveInner", weave.transform, SpriteFactory.WeaveInner);
             outerCord = NewImage("IFF_WeaveOuter", weave.transform, SpriteFactory.WeaveOuter);
-            lastInner = innerCord.color;
-            lastOuter = outerCord.color;
 
             // The icon's own sprite again, in translucent grey on top of it. A child of the icon so it
             // always covers exactly the icon. Tinting the icon itself would fight vanilla, which sets its
@@ -58,32 +54,28 @@ namespace ItemFavoriteFramework {
             if (icon != null) {
                 veil = NewImage("IFF_TrashVeil", icon.transform, null);
                 veil.preserveAspect = icon.preserveAspect;
-                lastVeil = veil.color;
             }
 
             // A custom mark's icon, in the cell's top-left corner, above the weave.
-            GameObject iconGo = new GameObject("IFF_MarkIcon", typeof(RectTransform), typeof(Image));
-            RectTransform iconRect = (RectTransform)iconGo.transform;
-            iconRect.SetParent(element.transform, worldPositionStays: false);
+            markIcon = NewImage("IFF_MarkIcon", element.transform, null);
+            RectTransform iconRect = markIcon.rectTransform;
             iconRect.anchorMin = new Vector2(0f, 1f);
             iconRect.anchorMax = new Vector2(0f, 1f);
             iconRect.pivot = new Vector2(0f, 1f);
             iconRect.anchoredPosition = new Vector2(2f, -2f);
             iconRect.sizeDelta = new Vector2(20f, 20f);
-            iconGo.transform.SetSiblingIndex(weave.transform.GetSiblingIndex() + 1);
-            markIcon = iconGo.GetComponent<Image>();
+            iconRect.SetSiblingIndex(weave.transform.GetSiblingIndex() + 1);
             markIcon.preserveAspect = true;
-            markIcon.raycastTarget = false;
-            markIcon.enabled = false;
         }
 
-        private static Image NewImage(string name, Transform parent, Sprite sprite) {
+        // Starts out hidden, filling its parent.
+        internal static Image NewImage(string name, Transform parent, Sprite sprite) {
             GameObject go = new GameObject(name, typeof(RectTransform), typeof(Image));
             FillParent(go, parent);
             Image image = go.GetComponent<Image>();
             image.sprite = sprite;
             image.raycastTarget = false;
-            image.enabled = false;
+            go.SetActive(false);
             return image;
         }
 
@@ -105,41 +97,40 @@ namespace ItemFavoriteFramework {
 
         internal void Apply() {
             if (outerCord == null) { return; }
-            ApplyIcon();
-            ApplyVeil();
 
             // The item's mark takes the inner cord and a favorited slot the outer one, so both show at once.
             // A cell with only one of them weaves both cords in its colour.
-            Color outer, inner;
-            if (TryGetItemColor(out Color itemColor)) {
-                inner = itemColor;
-                outer = SlotFavorited ? ValConfig.BorderColorFavoritedSlot.Value : itemColor;
-            } else if (SlotFavorited) {
-                inner = ValConfig.BorderColorFavoritedSlot.Value;
-                outer = inner;
-            } else {
-                if (shown) {
-                    outerCord.enabled = false;
-                    innerCord.enabled = false;
-                    shown = false;
-                }
-                return;
+            bool marked = TryGetItemColor(out Color itemColor);
+            bool woven = marked || SlotFavorited;
+            if (woven) {
+                Color slotColor = ValConfig.BorderColorFavoritedSlot.Value;
+                innerCord.color = marked ? itemColor : slotColor;
+                outerCord.color = SlotFavorited ? slotColor : itemColor;
             }
+            Show(innerCord, woven);
+            Show(outerCord, woven);
 
-            // Touching Image.color or .enabled dirties the canvas, so only write what actually changed.
-            if (shown == false) {
-                outerCord.enabled = true;
-                innerCord.enabled = true;
-                shown = true;
+            Sprite markSprite = CustomMark != null ? CustomMark.Icon : null;
+            if (markSprite != null) { markIcon.sprite = markSprite; }
+            Show(markIcon, markSprite != null);
+
+            if (veil != null) {
+                Color veilColor = ValConfig.IconOverlayTrashFlaggedItem.Value;
+                bool veiled = ItemMark == ItemMark.Trash && veilColor.a > 0f && icon.enabled;
+                if (veiled) {
+                    veil.sprite = icon.sprite;
+                    veil.color = veilColor;
+                }
+                Show(veil, veiled);
             }
-            if (outer != lastOuter) {
-                outerCord.color = outer;
-                lastOuter = outer;
-            }
-            if (inner != lastInner) {
-                innerCord.color = inner;
-                lastInner = inner;
-            }
+        }
+
+        // Switches the image on only as it appears. A UI replacer that then hides it is left to it: fighting
+        // over it would redraw the inventory every frame.
+        internal static void Show(Image image, bool show) {
+            if (image.gameObject.activeSelf == show) { return; }
+            if (show) { image.enabled = true; }
+            image.gameObject.SetActive(show);
         }
 
         // A custom mark outranks the built-in ones (it is about this item right now).
@@ -155,38 +146,6 @@ namespace ItemFavoriteFramework {
                 return false;
             }
             return true;
-        }
-
-        private void ApplyVeil() {
-            if (veil == null) { return; }
-            Color color = ValConfig.IconOverlayTrashFlaggedItem.Value;
-            if (ItemMark != ItemMark.Trash || color.a <= 0f || icon.enabled == false) {
-                if (veiled) {
-                    veil.enabled = false;
-                    veiled = false;
-                }
-                return;
-            }
-            // Vanilla sets the icon's sprite every frame; it only changes when the item does.
-            if (veil.sprite != icon.sprite) { veil.sprite = icon.sprite; }
-            if (veiled == false) {
-                veil.enabled = true;
-                veiled = true;
-            }
-            if (color != lastVeil) {
-                veil.color = color;
-                lastVeil = color;
-            }
-        }
-
-        private void ApplyIcon() {
-            if (markIcon == null) { return; }
-            Sprite wanted = CustomMark != null ? CustomMark.Icon : null;
-            if (wanted == lastIcon) { return; }
-            lastIcon = wanted;
-            markIcon.sprite = wanted;
-            markIcon.enabled = wanted != null;
-            if (wanted != null) { markIcon.color = Color.white; }
         }
     }
 }

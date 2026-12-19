@@ -1,3 +1,12 @@
+**1.1.0**
+```
+- Draws its slot frames and icons while the world loads, so opening the inventory for the first time no longer stutters.
+- The wishlist and loot roll windows now follow the game's GUI scale, so they stay readable at high resolutions.
+- Fixes item tooltips not showing in the loot roll window.
+- Fixes white frames showing on empty inventory slots with SeneaL UI.
+- Logs a warning with SeneaL UI installed, because its slot lock uses the same click as favoriting by default.
+```
+
 **1.0.0**
 ```
 - Initial release.

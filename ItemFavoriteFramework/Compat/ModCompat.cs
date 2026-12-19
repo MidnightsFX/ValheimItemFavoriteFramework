@@ -13,6 +13,7 @@ namespace ItemFavoriteFramework {
     internal static class ModCompat {
         internal const string QuickStackStoreGuid = "goldenrevolver.quick_stack_store";
         internal const string AzuAutoStoreGuid = "Azumatt.AzuAutoStore";
+        internal const string SenealUiGuid = "seneaL.valheim.ui";
         // Only used as a Harmony id for patch ordering, which needs no load-order dependency.
         internal const string EpicLootGuid = "randyknapp.mods.epicloot";
 
@@ -53,6 +54,11 @@ namespace ItemFavoriteFramework {
             if (AzuAutoStoreLoaded) {
                 Logger.LogWarning("AzuAutoStore is installed. It keeps its own favorites, which it may read from Quick Stack Store Sort, not from this mod, " +
                     "and it stores items on middle click, so this mod's middle-click trash flag is disabled.");
+            }
+            if (Chainloader.PluginInfos.ContainsKey(SenealUiGuid)) {
+                Logger.LogWarning("SeneaL UI is installed. By default it locks a slot on Alt + left click, the click this mod favorites an item with, and both happen. " +
+                    "Change its [Keys] LockSlot, or this mod's FavoritingModifierKeybind1/2. It also hides this mod's marks on slots that hold an item " +
+                    "unless its [Inventory] SlotForeign is off.");
             }
         }
     }

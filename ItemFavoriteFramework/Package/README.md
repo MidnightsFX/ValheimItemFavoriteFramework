@@ -85,12 +85,20 @@ Console commands: `iff-status`, `iff-list`, `iff-clear <favorites|trash|slots|al
   After the first import the two sets of favorites are separate, so unbind one mod's favoriting keys.
 - **AzuAutoStore** stores items on middle click, so middle-click trash is off while it is installed.
   Use Left Alt + Left Ctrl + left click instead.
+- **SeneaL UI** locks a slot on Alt + left click, the same click that favorites an item, and both happen.
+  Change its `[Keys] LockSlot` or this mod's favoriting keys. It also hides other mods' marks on slots that
+  hold an item; turn its `[Inventory] SlotForeign` off to see yours.
 
 ## For mod authors
 
 Other mods can check and set these marks, add marks of their own, read and fill wishlists, and start
 loot rolls through the framework's public API. Setup, every endpoint and worked examples are in the
 [API guide](https://github.com/MidnightsFX/ValheimItemFavoriteFramework/blob/master/docs/API.md).
+
+<!--
+AI_Assisted_Creation: This assembly was partially or fully created with the assistance of generative AI (Claude Code, using Anthropic's Claude models).
+AI_Model_Vendor: Anthropic
+-->
 
 ---
 

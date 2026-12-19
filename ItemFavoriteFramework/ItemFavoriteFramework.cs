@@ -21,7 +21,7 @@ namespace ItemFavoriteFramework
     {
         public const string PluginGUID = "MidnightsFX.ItemFavoriteFramework";
         public const string PluginName = "ItemFavoriteFramework";
-        public const string PluginVersion = "1.0.0";
+        public const string PluginVersion = "1.1.0";
 
         internal static ManualLogSource Log;
         internal ValConfig cfg;

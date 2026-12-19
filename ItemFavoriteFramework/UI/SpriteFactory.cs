@@ -65,6 +65,17 @@ namespace ItemFavoriteFramework {
             }
         }
 
+        // Draws every sprite that is not drawn yet. The weave alone takes most of a frame, so this runs
+        // while a world loads (LifecyclePatches) rather than on the first inventory open in play. Either
+        // weave getter draws both cords.
+        internal static void Prewarm() {
+            _ = WeaveOuter;
+            _ = Star;
+            _ = Trash;
+            _ = Heart;
+            _ = Dice;
+        }
+
         // A Norse-style interlace around the cell's edge: an outer and an inner cord, each on its own track,
         // that swap across twice per side, over on the way in and under on the way out. Corners and side
         // middles keep both cords home, so a two-coloured weave reads as one colour outside and the other
